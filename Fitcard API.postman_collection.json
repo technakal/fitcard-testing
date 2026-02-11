@@ -1,0 +1,284 @@
+{
+  "info": {
+    "_postman_id": "fitcard-api-collection",
+    "name": "Fitcard API",
+    "description": "API collection for Fitcard fitness app. Includes auth, API keys, workouts, and Automerge sync.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "description": "Authentication endpoints for user signup and login",
+      "item": [
+        {
+          "name": "Signup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 && pm.response.json().token) {",
+                  "    pm.environment.set(\"jwt_token\", pm.response.json().token);",
+                  "    pm.environment.set(\"user_id\", pm.response.json().user.id);",
+                  "    pm.environment.set(\"user_email\", pm.response.json().user.email);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {"raw": "{{base_url}}/api/auth/signup", "host": ["{{base_url}}"], "path": ["api", "auth", "signup"]},
+            "description": "Create a new user account. In development mode, auto-verifies and returns a token."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.environment.set(\"jwt_token\", pm.response.json().token);",
+                  "    pm.environment.set(\"user_id\", pm.response.json().user.id);",
+                  "    pm.environment.set(\"user_email\", pm.response.json().user.email);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {"raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api", "auth", "login"]},
+            "description": "Authenticate user and get JWT token. Requires email verification."
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/auth/me", "host": ["{{base_url}}"], "path": ["api", "auth", "me"]},
+            "description": "Get current authenticated user info"
+          }
+        }
+      ]
+    },
+    {
+      "name": "API Keys",
+      "description": "API key management endpoints. Requires JWT authentication.",
+      "item": [
+        {
+          "name": "Create API Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.success && response.key) {",
+                  "        pm.environment.set(\"api_key\", response.key.key);",
+                  "        pm.environment.set(\"api_key_id\", response.key.id);",
+                  "        pm.environment.set(\"api_key_prefix\", response.key.keyPrefix);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"name\": \"Postman Test Key\"\n}"},
+            "url": {"raw": "{{base_url}}/api/keys/create", "host": ["{{base_url}}"], "path": ["api", "keys", "create"]},
+            "description": "Create a new API key. Returns the raw key once - save it immediately!"
+          }
+        },
+        {
+          "name": "List API Keys",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/keys/list", "host": ["{{base_url}}"], "path": ["api", "keys", "list"]},
+            "description": "List all active (non-revoked) API keys."
+          }
+        },
+        {
+          "name": "Revoke API Key",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"keyId\": \"{{api_key_id}}\"\n}"},
+            "url": {"raw": "{{base_url}}/api/keys/revoke", "host": ["{{base_url}}"], "path": ["api", "keys", "revoke"]},
+            "description": "Revoke (soft delete) an API key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Workouts",
+      "description": "Workout endpoints. Supports JWT and API key auth.",
+      "item": [
+        {
+          "name": "List Workouts",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/workouts", "host": ["{{base_url}}"], "path": ["api", "workouts"]},
+            "description": "List all workout configs. Copy an id from the response for Get Workout by ID."
+          }
+        },
+        {
+          "name": "Get Workout by ID",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/workouts/{{workout_id}}", "host": ["{{base_url}}"], "path": ["api", "workouts", "{{workout_id}}"]},
+            "description": "Get a single workout by ID. Set workout_id env var (copy from List Workouts response)."
+          }
+        },
+        {
+          "name": "Create Workout (JWT)",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Morning Cardio\",\n  \"blockBlueprints\": [\n    {\"name\": \"Main Block\", \"repetitions\": 1, \"moveCount\": 3, \"selectionMode\": \"manual\", \"isWarmup\": false, \"isCooldown\": false}\n  ],\n  \"restBetweenMoves\": 30,\n  \"restBetweenBlocks\": 60,\n  \"includeWarmup\": true,\n  \"includeCooldown\": true,\n  \"defaultVariant\": {\n    \"name\": \"Default\",\n    \"blocks\": [\n      {\"name\": \"Main Block\", \"repetitions\": 1, \"isWarmup\": false, \"isCooldown\": false, \"moves\": [{\"cardId\": \"card-uuid-here\", \"quantity\": {\"type\": \"time\", \"value\": 60}}]}\n    ]\n  }\n}"
+            },
+            "url": {"raw": "{{base_url}}/api/workouts/create", "host": ["{{base_url}}"], "path": ["api", "workouts", "create"]},
+            "description": "Create a workout using JWT Bearer token."
+          }
+        },
+        {
+          "name": "Create Workout (API Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-API-Key", "value": "{{api_key}}", "type": "text"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Evening Strength\",\n  \"blockBlueprints\": [\n    {\"name\": \"Strength Block\", \"repetitions\": 3, \"moveCount\": 5, \"selectionMode\": \"random\", \"isWarmup\": false, \"isCooldown\": false}\n  ],\n  \"restBetweenMoves\": 45,\n  \"restBetweenBlocks\": 90,\n  \"includeWarmup\": true,\n  \"includeCooldown\": true,\n  \"defaultVariant\": {\n    \"name\": \"Default\",\n    \"blocks\": [\n      {\"name\": \"Strength Block\", \"repetitions\": 3, \"isWarmup\": false, \"isCooldown\": false, \"moves\": [{\"cardId\": \"card-uuid-here\", \"card\": {\"name\": \"Push-ups\", \"description\": \"Standard push-ups\", \"recommendedQuantity\": {\"type\": \"reps\", \"value\": 10}, \"exerciseTypes\": [\"strength\", \"chest\", \"arms\"]}, \"quantity\": {\"type\": \"reps\", \"value\": 15}}]}\n    ]\n  }\n}"
+            },
+            "url": {"raw": "{{base_url}}/api/workouts/create", "host": ["{{base_url}}"], "path": ["api", "workouts", "create"]},
+            "description": "Create a workout using X-API-Key header."
+          }
+        },
+        {
+          "name": "Create Workout with Combo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-API-Key", "value": "{{api_key}}", "type": "text"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Combo Workout\",\n  \"blockBlueprints\": [\n    {\"name\": \"Combo Block\", \"repetitions\": 1, \"moveCount\": 2, \"selectionMode\": \"manual\", \"isWarmup\": false, \"isCooldown\": false}\n  ],\n  \"restBetweenMoves\": 30,\n  \"restBetweenBlocks\": 60,\n  \"includeWarmup\": false,\n  \"includeCooldown\": false,\n  \"defaultVariant\": {\n    \"name\": \"Default\",\n    \"blocks\": [\n      {\"name\": \"Combo Block\", \"repetitions\": 1, \"isWarmup\": false, \"isCooldown\": false, \"moves\": [{\"cardId\": \"combo-move-id\", \"quantity\": {\"type\": \"time\", \"value\": 60}, \"isCombo\": true, \"comboData\": {\"name\": \"Jab-Cross Combo\", \"description\": \"Jab followed by cross\", \"componentMoves\": [{\"cardId\": \"jab-card-id\", \"card\": {\"name\": \"Jab\", \"description\": \"Straight punch\", \"recommendedQuantity\": {\"type\": \"reps\", \"value\": 1}, \"exerciseTypes\": [\"technique\", \"arms\"]}, \"quantity\": {\"type\": \"reps\", \"value\": 1}}, {\"cardId\": \"cross-card-id\", \"card\": {\"name\": \"Cross\", \"description\": \"Power punch\", \"recommendedQuantity\": {\"type\": \"reps\", \"value\": 1}, \"exerciseTypes\": [\"technique\", \"arms\"]}, \"quantity\": {\"type\": \"reps\", \"value\": 1}}], \"totalQuantity\": {\"type\": \"reps\", \"value\": 2}, \"comboGroup\": \"punches\"}}]}\n    ]\n  }\n}"
+            },
+            "url": {"raw": "{{base_url}}/api/workouts/create", "host": ["{{base_url}}"], "path": ["api", "workouts", "create"]},
+            "description": "Example workout creation with a combo move."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Automerge Sync",
+      "description": "Automerge CRDT sync. Use Get Sync Message first to obtain a valid syncMessage.",
+      "item": [
+        {
+          "name": "Get Sync Message",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/automerge/sync-message?docType={{sync_doc_type}}", "host": ["{{base_url}}"], "path": ["api", "automerge", "sync-message"], "query": [{"key": "docType", "value": "{{sync_doc_type}}"}]},
+            "description": "Returns a valid sync message for testing. Copy syncMessage from response into sync_message env var, then run Sync Domain Document."
+          }
+        },
+        {
+          "name": "Sync Domain Document (Workouts)",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"docType\": \"workouts\",\n  \"syncMessage\": \"{{sync_message}}\"\n}"},
+            "url": {"raw": "{{base_url}}/api/automerge/sync", "host": ["{{base_url}}"], "path": ["api", "automerge", "sync"]},
+            "description": "Sync workouts domain. Leave sync_message empty for poll-only; paste from Get Sync Message for full sync."
+          }
+        },
+        {
+          "name": "Sync Domain Document (Decks)",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"docType\": \"decks\",\n  \"syncMessage\": \"{{sync_message}}\"\n}"},
+            "url": {"raw": "{{base_url}}/api/automerge/sync", "host": ["{{base_url}}"], "path": ["api", "automerge", "sync"]},
+            "description": "Sync decks domain."
+          }
+        },
+        {
+          "name": "Sync Domain Document (History)",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"docType\": \"history\",\n  \"syncMessage\": \"{{sync_message}}\"\n}"},
+            "url": {"raw": "{{base_url}}/api/automerge/sync", "host": ["{{base_url}}"], "path": ["api", "automerge", "sync"]},
+            "description": "Sync workout history domain."
+          }
+        },
+        {
+          "name": "Poll Sync Status",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"docType\": \"workouts\"\n}"},
+            "url": {"raw": "{{base_url}}/api/automerge/sync", "host": ["{{base_url}}"], "path": ["api", "automerge", "sync"]},
+            "description": "Poll sync status without sending a message. Returns complete: true when done."
+          }
+        },
+        {
+          "name": "Legacy Sync",
+          "request": {
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{jwt_token}}", "type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"syncMessage\": \"{{sync_message}}\"\n}"},
+            "url": {"raw": "{{base_url}}/api/automerge/sync", "host": ["{{base_url}}"], "path": ["api", "automerge", "sync"]},
+            "description": "Legacy single-document sync. Requires sync_message from Get Sync Message."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {"key": "base_url", "value": "http://localhost:3001", "type": "string"}
+  ]
+}

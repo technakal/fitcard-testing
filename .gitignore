@@ -1,0 +1,13 @@
+# Postman
+.postman/
+*.postman_run_results.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
